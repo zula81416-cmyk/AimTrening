@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aim Trainer Pro – Скрываемое меню скинов</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            background: #0a0a14;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+        }
+
+        .main-wrapper {
+            position: relative;
+            width: 900px;
+            height: 600px;
+        }
+
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border-radius: 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: #0a0a18;
+            border: 2px solid #3a3a5a;
+            box-shadow: 0 0 40px rgba(0,0,0,0.9);
+            transition: opacity 0.3s;
+        }
+
+        #menuScreen {
+            z-index: 100;
+            gap: 20px;
+        }
+
+        #gameScreen {
+            z-index: 50;
+            display: none;
+            cursor: none;
+        }
+
+        .menu-title {
+            font-size: 52px;
+            font-weight: 900;
+            color: #fff;
+            text-shadow: 0 0 25px #ff5555, 0 0 50px #ff0000;
+            letter-spacing: 4px;
+            margin-bottom: 5px;
+        }
+
+        .menu-subtitle {
+            font-size: 20px;
+            color: #ccc;
+            text-shadow: 0 0 10px #ff5555;
+            letter-spacing: 1px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .menu-btn {
+            background: #2a2a3c;
+            border: none;
+            color: #ddd;
+            font-size: 22px;
+            font-weight: bold;
+            padding: 14px 40px;
+            border-radius: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+            letter-spacing: 1px;
+            min-width: 220px;
+            text-align: center;
+        }
+
+        .menu-btn:hover {
+            background: #ff6b6b;
+            color: white;
+            box-shadow: 0 0 25px #ff6b6b;
+            transform: scale(1.04);
+        }
+
+        .modal-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            backdrop-filter: blur(5px);
+            border-radius: 16px;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+        }
+
+        .modal {
+            background: #1e1e32;
+            border: 2px solid #5a5a7a;
+            border-radius: 20px;
+            padding: 30px;
+            width: 420px;
+            display: flex;
+            flex-direction: column;
+            gap: 22px;
+            color: white;
+        }
+
+        .modal h3 {
+            font-size: 24px;
+            text-align: center;
+            color: #ff6b6b;
+        }
+
+        .setting-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .setting-row label {
+            font-size: 16px;
+            min-width: 140px;
+        }
+
+        select, input[type="range"] {
+            padding: 6px 10px;
+            border-radius: 8px;
+            border: 1px solid #888;
+            background: #2a2a3c;
+            color: white;
+            font-weight: bold;
+        }
+
+        input[type="color"] {
+            width: 50px;
+            height: 30px;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+        }
+
+        .value-display {
+            display: inline-block;
+            width: 45px;
+            text-align: center;
+            font-weight: bold;
+            color: #ffcc00;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 10px;
+        }
+
+        .modal-btn {
+            background: #444;
+            border: none;
+            color: white;
+            padding: 10px 24px;
+            border-radius: 10px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .modal-btn.save {
+            background: #e94560;
+        }
+
+        .modal-btn:hover {
+            opacity: 0.8;
+            transform: scale(1.02);
+        }
+
+        .game-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+
+        #gameCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        .weapon-display {
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            pointer-events: none;
+            transition: transform 0.07s ease-out;
+        }
+
+        .weapon-sprite {
+            width: 220px;
+            height: 130px;
+            filter: drop-shadow(0 8px 12px rgba(0,0,0,0.9));
+        }
+
+        .weapon-name {
+            color: white;
+            font-weight: bold;
+            font-size: 13px;
+            background: rgba(0,0,0,0.7);
+            padding: 4px 14px;
+            border-radius: 12px;
+            margin-top: 2px;
+            letter-spacing: 1.5px;
+            backdrop-filter: blur(4px);
+        }
+
+        .hud {
+            position: absolute;
+            top: 15px;
+            left: 20px;
+            z-index: 20;
+            color: white;
+            font-size: 17px;
+            font-weight: bold;
+            text-shadow: 2px 2px 0 #000;
+            display: flex;
+            gap: 25px;
+            background: rgba(0,0,0,0.6);
+            padding: 10px 22px;
+            border-radius: 25px;
+            backdrop-filter: blur(6px);
+        }
+
+        .hud span {
+            color: #ffcc00;
+        }
+
+        .skin-panel-wrapper {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            z-index: 20;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 5px;
+        }
+
+        .skin-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(12px);
+            padding: 12px;
+            border-radius: 18px;
+            border: 1px solid #5a5a7a;
+            transition: opacity 0.3s, transform 0.3s;
+        }
+
+        .skin-panel.hidden {
+            opacity: 0;
+            transform: scale(0.95);
+            pointer-events: none;
+        }
+
+        .skin-btn {
+            background: #2a2a3c;
+            border: none;
+            color: #ccc;
+            padding: 9px 18px;
+            border-radius: 10px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+            font-size: 14px;
+            pointer-events: auto;
+        }
+
+        .skin-btn.active {
+            background: #ff6b6b;
+            color: white;
+            box-shadow: 0 0 15px #ff6b6b;
+        }
+
+        .toggle-skins-btn {
+            background: #333344;
+            border: none;
+            color: #ccc;
+            font-size: 16px;
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: auto;
+            transition: 0.2s;
+            font-weight: bold;
+            border: 1px solid #5a5a7a;
+        }
+
+        .toggle-skins-btn:hover {
+            background: #555577;
+            color: white;
+        }
+
+        .restart-btn, .menu-back-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 20;
+            background: #e94560;
+            border: none;
+            color: white;
+            font-weight: bold;
+            padding: 8px 18px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+            pointer-events: auto;
+        }
+
+        .menu-back-btn {
+            right: 130px;
+            background: #555;
+        }
+
+        .restart-btn:hover, .menu-back-btn:hover {
+            filter: brightness(1.3);
+        }
+
+        .crosshair {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 28px;
+            height: 28px;
+            z-index: 30;
+            pointer-events: none;
+            transition: left 0.01s, top 0.01s;
+        }
+
+        .muzzle-flash {
+            position: absolute;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 34px;
+            height: 34px;
+            background: radial-gradient(circle, #ffff80 0%, #ff8800 50%, transparent 75%);
+            border-radius: 50%;
+            z-index: 11;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.04s;
+        }
+    </style>
+</head>
+<body>
+<div class="main-wrapper">
+    <!-- Меню -->
+    <div id="menuScreen" class="screen">
+        <div class="menu-title">AIM TRAINER</div>
+        <div class="menu-subtitle">
+            <span>🔫</span> Протестируй свой аим <span>🎯</span>
+        </div>
+        <button class="menu-btn" id="playBtn">▶ Играть</button>
+        <button class="menu-btn" id="settingsBtn">⚙ Настройки</button>
+        <button class="menu-btn" id="crosshairBtn">🎯 Прицел</button>
+    </div>
+
+    <!-- Игра -->
+    <div id="gameScreen" class="screen">
+        <div class="game-container" id="gameContainer">
+            <canvas id="gameCanvas" width="900" height="600"></canvas>
+            <div class="crosshair" id="crosshair"><svg width="28" height="28" id="crosshairSvg"></svg></div>
+            <div class="muzzle-flash" id="muzzleFlash"></div>
+            <div class="weapon-display" id="weaponDisplay">
+                <div class="weapon-sprite" id="weaponSprite"></div>
+                <div class="weapon-name" id="weaponName">Classic</div>
+            </div>
+            <div class="hud">
+                <div>🎯 <span id="hits">0</span></div>
+                <div>❌ <span id="misses">0</span></div>
+                <div>📊 <span id="accuracy">0%</span></div>
+                <div>⏱️ <span id="timer">60</span>с</div>
+            </div>
+
+            <div class="skin-panel-wrapper">
+                <button class="toggle-skins-btn" id="toggleSkinsBtn" title="Скрыть/показать скины">👁</button>
+                <div class="skin-panel" id="skinPanel">
+                    <button class="skin-btn active" data-skin="classic">🔫 Classic</button>
+                    <button class="skin-btn" data-skin="dragon">🐉 Dragon</button>
+                    <button class="skin-btn" data-skin="neon">💜 Neon</button>
+                    <button class="skin-btn" data-skin="camo">🌿 Camo</button>
+                    <button class="skin-btn" data-skin="gold">✨ Gold</button>
+                </div>
+            </div>
+
+            <button class="restart-btn" id="restartBtn">🔄 Заново</button>
+            <button class="menu-back-btn" id="backToMenuBtn">🏠 Меню</button>
+        </div>
+    </div>
+
+    <!-- Настройки -->
+    <div class="modal-overlay" id="settingsModal">
+        <div class="modal">
+            <h3>Настройки</h3>
+            <div class="setting-row">
+                <label>Длительность (сек)</label>
+                <input type="range" id="durationSlider" min="30" max="120" value="60" step="10">
+                <span class="value-display" id="durationValue">60</span>
+            </div>
+            <div class="setting-row">
+                <label>Размер целей</label>
+                <select id="targetSizeSelect">
+                    <option value="0.8">Маленькие</option>
+                    <option value="1.0" selected>Средние</option>
+                    <option value="1.3">Большие</option>
+                </select>
+            </div>
+            <div class="setting-row">
+                <label>Движение целей</label>
+                <select id="movingTargetsSelect">
+                    <option value="false" selected>Нет</option>
+                    <option value="true">Да</option>
+                </select>
+            </div>
+            <div class="setting-row">
+                <label>Чувствительность</label>
+                <input type="range" id="sensitivitySlider" min="0.5" max="3.0" value="1.0" step="0.1">
+                <span class="value-display" id="sensitivityValue">1.0</span>
+            </div>
+            <div class="setting-row">
+                <label>Фон</label>
+                <select id="backgroundSelect">
+                    <option value="particles" selected>Частицы</option>
+                    <option value="grid">Сетка</option>
+                    <option value="neon">Неон</option>
+                    <option value="minimal">Минимал</option>
+                </select>
+            </div>
+            <div class="modal-buttons">
+                <button class="modal-btn" id="closeSettingsBtn">Отмена</button>
+                <button class="modal-btn save" id="saveSettingsBtn">Сохранить</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Прицел -->
+    <div class="modal-overlay" id="crosshairModal">
+        <div class="modal">
+            <h3>Настройка прицела</h3>
+            <div class="setting-row">
+                <label>Форма</label>
+                <select id="crosshairTypeSelect">
+                    <option value="cross" selected>Крест</option>
+                    <option value="circle">Круг</option>
+                    <option value="dot">Точка</option>
+                    <option value="chevron">Шеврон</option>
+                    <option value="diamond">Ромб</option>
+                </select>
+            </div>
+            <div class="setting-row">
+                <label>Цвет</label>
+                <input type="color" id="crosshairColorInput" value="#ffffff">
+            </div>
+            <div class="modal-buttons">
+                <button class="modal-btn" id="closeCrosshairBtn">Отмена</button>
+                <button class="modal-btn save" id="saveCrosshairBtn">Сохранить</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function() {
+        // DOM элементы
+        const menuScreen = document.getElementById('menuScreen');
+        const gameScreen = document.getElementById('gameScreen');
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const container = document.getElementById('gameContainer');
+        const weaponSprite = document.getElementById('weaponSprite');
+        const weaponName = document.getElementById('weaponName');
+        const weaponDisplay = document.getElementById('weaponDisplay');
+        const crosshairSvg = document.getElementById('crosshairSvg');
+        const crosshairDiv = document.getElementById('crosshair');
+        const muzzleFlash = document.getElementById('muzzleFlash');
+        const hitsSpan = document.getElementById('hits');
+        const missesSpan = document.getElementById('misses');
+        const accuracySpan = document.getElementById('accuracy');
+        const timerSpan = document.getElementById('timer');
+        const skinPanel = document.getElementById('skinPanel');
+        const toggleSkinsBtn = document.getElementById('toggleSkinsBtn');
+
+        const settingsModal = document.getElementById('settingsModal');
+        const crosshairModal = document.getElementById('crosshairModal');
+
+        // Настройки
+        let gameDuration = 60;
+        let targetSizeMultiplier = 1.0;
+        let movingTargets = false;
+        let sensitivity = 1.0;
+        let crosshairType = 'cross';
+        let crosshairColor = '#ffffff';
+        let backgroundStyle = 'particles';
+        let skinsVisible = true;
+
+        // Игровые переменные
+        let targets = [];
+        let hits = 0, misses = 0, totalShots = 0;
+        let timeLeft = gameDuration;
+        let gameActive = false;
+        let timerInterval;
+        let animationFrameId;
+        let currentSkin = 'classic';
+        let virtualMouseX = 450, virtualMouseY = 300;
+        let recoilWeaponY = 0;
+        let recoilCrosshairY = 0;
+
+        let particles = [];
+        const PARTICLE_COUNT = 120;
+
+        function initParticles() {
+            particles = [];
+            for (let i = 0; i < PARTICLE_COUNT; i++) {
+                particles.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    radius: Math.random() * 2.2 + 0.8,
+                    speed: Math.random() * 0.6 + 0.2,
+                    opacity: Math.random() * 0.7 + 0.3,
+                    color: `rgba(180, 200, 255, ${Math.random() * 0.5 + 0.3})`
+                });
+            }
+        }
+
+        function updateParticles() {
+            particles.forEach(p => {
+                p.y += p.speed;
+                if (p.y > canvas.height + 5) {
+                    p.y = -5;
+                    p.x = Math.random() * canvas.width;
+                }
+            });
+        }
+
+        let audioCtx;
+        function initAudio() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        function playShootSound(skin) {
+            if (!audioCtx) return;
+            const freqMap = { classic: 800, dragon: 600, neon: 1200, camo: 400, gold: 1000 };
+            const freq = freqMap[skin] || 800;
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(freq, now);
+            osc.frequency.exponentialRampToValueAtTime(freq * 0.2, now + 0.12);
+            gain.gain.setValueAtTime(0.2, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.12);
+        }
+
+        const weaponSVGs = {
+            classic: `<svg viewBox="0 0 200 120" width="200" height="120"><rect x="75" y="30" width="50" height="15" rx="4" fill="#5a5a6e" stroke="#ccc" stroke-width="1.5"/><rect x="65" y="45" width="25" height="30" rx="3" fill="#3a3a4e" stroke="#888" stroke-width="1.5"/><rect x="110" y="25" width="35" height="12" rx="2" fill="#6a6a7e" stroke="#aaa" stroke-width="1"/><rect x="140" y="28" width="30" height="8" rx="2" fill="#7a7a8e"/><circle cx="70" cy="60" r="7" fill="#2a2a3a" stroke="#aaa" stroke-width="1.5"/><rect x="60" y="68" width="20" height="8" rx="2" fill="#4a4a5e"/></svg>`,
+            dragon: `<svg viewBox="0 0 200 120" width="200" height="120"><rect x="60" y="20" width="60" height="18" rx="5" fill="#b22222" stroke="#ff6666" stroke-width="2"/><rect x="50" y="38" width="30" height="35" rx="4" fill="#8b0000" stroke="#ff4444" stroke-width="2"/><polygon points="120,25 155,15 155,35" fill="#b22222" stroke="#ff6666" stroke-width="1.5"/><circle cx="55" cy="55" r="9" fill="#4a0000" stroke="#ff6666" stroke-width="2"/><path d="M 75 38 L 100 38 L 95 50 L 80 50 Z" fill="#8b0000" stroke="#ff4444" stroke-width="1.5"/></svg>`,
+            neon: `<svg viewBox="0 0 200 120" width="200" height="120"><rect x="70" y="22" width="55" height="14" rx="7" fill="#cc44ff" stroke="#fff" stroke-width="2"/><rect x="60" y="36" width="22" height="40" rx="5" fill="#9933cc" stroke="#fff" stroke-width="2"/><rect x="115" y="20" width="30" height="10" rx="4" fill="#aa55ff" stroke="#fff" stroke-width="1.5"/><circle cx="65" cy="58" r="8" fill="#6600cc" stroke="#fff" stroke-width="2"/></svg>`,
+            camo: `<svg viewBox="0 0 200 120" width="200" height="120"><defs><pattern id="camo" patternUnits="userSpaceOnUse" width="20" height="20"><rect width="20" height="20" fill="#4a5a2a"/><circle cx="5" cy="5" r="6" fill="#7b8c4a"/><circle cx="15" cy="15" r="5" fill="#5a6b3a"/></pattern></defs><rect x="65" y="25" width="55" height="16" rx="4" fill="url(#camo)" stroke="#8a9a6a" stroke-width="2"/><rect x="55" y="41" width="28" height="38" rx="3" fill="url(#camo)" stroke="#8a9a6a" stroke-width="2"/><rect x="125" y="22" width="28" height="10" rx="3" fill="url(#camo)" stroke="#8a9a6a" stroke-width="1.5"/><circle cx="60" cy="62" r="9" fill="#3a4a2a" stroke="#8a9a6a" stroke-width="2"/></svg>`,
+            gold: `<svg viewBox="0 0 200 120" width="200" height="120"><defs><linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#ffd700"/><stop offset="50%" stop-color="#b8860b"/><stop offset="100%" stop-color="#ffd700"/></linearGradient></defs><rect x="70" y="22" width="52" height="18" rx="6" fill="url(#goldGrad)" stroke="#ffec8b" stroke-width="2"/><rect x="60" y="40" width="26" height="38" rx="5" fill="url(#goldGrad)" stroke="#ffec8b" stroke-width="2"/><rect x="125" y="24" width="32" height="10" rx="4" fill="url(#goldGrad)" stroke="#ffec8b" stroke-width="1.5"/><circle cx="65" cy="60" r="9" fill="#8b6508" stroke="#ffd700" stroke-width="2.5"/><circle cx="65" cy="60" r="3" fill="#fff8dc"/></svg>`
+        };
+
+        function updateWeaponVisuals() {
+            weaponName.textContent = currentSkin.charAt(0).toUpperCase() + currentSkin.slice(1);
+            weaponSprite.innerHTML = weaponSVGs[currentSkin];
+            updateCrosshair();
+        }
+
+        function updateCrosshair() {
+            let svg = '';
+            switch(crosshairType) {
+                case 'cross': svg = `<line x1="14" y1="2" x2="14" y2="26" stroke="${crosshairColor}" stroke-width="2.5"/><line x1="2" y1="14" x2="26" y2="14" stroke="${crosshairColor}" stroke-width="2.5"/>`; break;
+                case 'circle': svg = `<circle cx="14" cy="14" r="9" stroke="${crosshairColor}" stroke-width="2" fill="none"/><circle cx="14" cy="14" r="2.5" fill="${crosshairColor}"/>`; break;
+                case 'dot': svg = `<circle cx="14" cy="14" r="4" fill="${crosshairColor}"/>`; break;
+                case 'chevron': svg = `<polyline points="4,8 14,2 24,8" stroke="${crosshairColor}" stroke-width="2.5" fill="none"/><polyline points="4,20 14,26 24,20" stroke="${crosshairColor}" stroke-width="2.5" fill="none"/>`; break;
+                case 'diamond': svg = `<polygon points="14,2 26,14 14,26 2,14" stroke="${crosshairColor}" stroke-width="2.5" fill="none"/>`; break;
+            }
+            crosshairSvg.innerHTML = svg;
+        }
+
+        function updateSkinPanelVisibility() {
+            if (skinsVisible) {
+                skinPanel.classList.remove('hidden');
+                toggleSkinsBtn.textContent = '👁';
+            } else {
+                skinPanel.classList.add('hidden');
+                toggleSkinsBtn.textContent = '🔧';
+            }
+        }
+
+        toggleSkinsBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            skinsVisible = !skinsVisible;
+            updateSkinPanelVisibility();
+        });
+
+        function spawnTarget() {
+            if (!gameActive) return;
+            const margin = 80;
+            const baseRadius = (22 + Math.random() * 16) * targetSizeMultiplier;
+            const x = margin + Math.random() * (canvas.width - margin*2);
+            const y = margin + Math.random() * (canvas.height - margin*2);
+            targets.push({
+                x, y, radius: baseRadius,
+                type: Math.random() < 0.2 ? 'bonus' : 'normal',
+                vx: movingTargets ? (Math.random() - 0.5) * 1.4 : 0,
+                vy: movingTargets ? (Math.random() - 0.5) * 1.4 : 0
+            });
+        }
+
+        function updateTargets() {
+            if (!movingTargets || !gameActive) return;
+            targets.forEach(t => {
+                t.x += t.vx;
+                t.y += t.vy;
+                if (t.x < 50 || t.x > canvas.width-50) t.vx *= -1;
+                if (t.y < 50 || t.y > canvas.height-50) t.vy *= -1;
+            });
+        }
+
+        function drawBackground() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            switch (backgroundStyle) {
+                case 'particles':
+                    updateParticles();
+                    particles.forEach(p => {
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                        ctx.fillStyle = p.color;
+                        ctx.fill();
+                    });
+                    break;
+                case 'grid':
+                    ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+                    ctx.lineWidth = 1;
+                    for (let i = 0; i < canvas.width; i += 40) {
+                        ctx.beginPath(); ctx.moveTo(i,0); ctx.lineTo(i,canvas.height); ctx.stroke();
+                    }
+                    for (let j = 0; j < canvas.height; j += 40) {
+                        ctx.beginPath(); ctx.moveTo(0,j); ctx.lineTo(canvas.width,j); ctx.stroke();
+                    }
+                    break;
+                case 'neon':
+                    const grad = ctx.createLinearGradient(0,0,canvas.width,canvas.height);
+                    grad.addColorStop(0, '#1a0033');
+                    grad.addColorStop(0.5, '#330066');
+                    grad.addColorStop(1, '#1a0033');
+                    ctx.fillStyle = grad;
+                    ctx.fillRect(0,0,canvas.width,canvas.height);
+                    for (let i=0; i<8; i++) {
+                        ctx.beginPath();
+                        ctx.arc(canvas.width*0.2 + i*70, canvas.height*0.3, 50, 0, Math.PI*2);
+                        ctx.strokeStyle = 'rgba(255,0,255,0.1)';
+                        ctx.lineWidth = 2;
+                        ctx.stroke();
+                    }
+                    break;
+                case 'minimal':
+                default:
+                    ctx.fillStyle = '#0a0a18';
+                    ctx.fillRect(0,0,canvas.width,canvas.height);
+                    break;
+            }
+        }
+
+        function drawTargets() {
+            targets.forEach(t => {
+                const grad = ctx.createRadialGradient(t.x, t.y, t.radius*0.2, t.x, t.y, t.radius);
+                if (t.type === 'bonus') {
+                    grad.addColorStop(0, '#ffdd55'); grad.addColorStop(0.7, '#ff8800'); grad.addColorStop(1, '#aa4400');
+                } else {
+                    grad.addColorStop(0, '#ff9999'); grad.addColorStop(0.7, '#cc3333'); grad.addColorStop(1, '#661111');
+                }
+                ctx.beginPath(); ctx.arc(t.x, t.y, t.radius, 0, Math.PI*2);
+                ctx.fillStyle = grad; ctx.fill();
+                ctx.strokeStyle = 'white'; ctx.lineWidth = 2.5; ctx.stroke();
+                ctx.beginPath(); ctx.arc(t.x, t.y, t.radius*0.65, 0, Math.PI*2); ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.stroke();
+                ctx.beginPath(); ctx.arc(t.x, t.y, 4, 0, Math.PI*2); ctx.fillStyle = 'white'; ctx.fill(); ctx.strokeStyle = '#222'; ctx.stroke();
+                if (t.type === 'bonus') { ctx.font = 'bold 12px sans-serif'; ctx.fillStyle = 'white'; ctx.textAlign = 'center'; ctx.fillText('✨', t.x, t.y-12); }
+            });
+        }
+
+        function gameLoop() {
+            if (!gameActive) return;
+            drawBackground();
+            updateTargets();
+            drawTargets();
+            animationFrameId = requestAnimationFrame(gameLoop);
+        }
+
+        function updateStats() {
+            hitsSpan.textContent = hits;
+            missesSpan.textContent = misses;
+            accuracySpan.textContent = totalShots ? Math.round((hits/totalShots)*100)+'%' : '0%';
+        }
+
+        function startTimer() {
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                timerSpan.textContent = timeLeft;
+                if (timeLeft <= 0) {
+                    gameActive = false;
+                    clearInterval(timerInterval);
+                    cancelAnimationFrame(animationFrameId);
+                    document.exitPointerLock();
+                    ctx.fillStyle = 'rgba(0,0,0,0.8)';
+                    ctx.fillRect(0,0,canvas.width,canvas.height);
+                    ctx.font = 'bold 38px "Segoe UI"';
+                    ctx.fillStyle = 'white'; ctx.textAlign = 'center';
+                    ctx.fillText('ВРЕМЯ ВЫШЛО', canvas.width/2, canvas.height/2-20);
+                }
+            }, 1000);
+        }
+
+        function startGame() {
+            targets = [];
+            hits = misses = totalShots = 0;
+            timeLeft = gameDuration;
+            gameActive = true;
+            timerSpan.textContent = timeLeft;
+            updateStats();
+            for (let i=0; i<5; i++) spawnTarget();
+            startTimer();
+            gameLoop();
+            updateWeaponVisuals();
+            if (backgroundStyle === 'particles') initParticles();
+            canvas.requestPointerLock();
+        }
+
+        function stopGame() {
+            gameActive = false;
+            clearInterval(timerInterval);
+            cancelAnimationFrame(animationFrameId);
+            document.exitPointerLock();
+        }
+
+        function handleMouseMove(e) {
+            if (!gameActive) return;
+            if (document.pointerLockElement === canvas) {
+                const dx = e.movementX * sensitivity;
+                const dy = e.movementY * sensitivity;
+                virtualMouseX = Math.min(canvas.width-5, Math.max(5, virtualMouseX + dx));
+                virtualMouseY = Math.min(canvas.height-5, Math.max(5, virtualMouseY + dy));
+            } else {
+                const rect = canvas.getBoundingClientRect();
+                virtualMouseX = e.clientX - rect.left;
+                virtualMouseY = e.clientY - rect.top;
+            }
+            crosshairDiv.style.left = virtualMouseX + 'px';
+            crosshairDiv.style.top = virtualMouseY + 'px';
+        }
+
+        function shoot(e) {
+            if (!gameActive) return;
+            initAudio();
+            const clickX = virtualMouseX;
+            const clickY = virtualMouseY;
+            totalShots++;
+            let hit = false;
+            for (let i = targets.length-1; i >= 0; i--) {
+                const t = targets[i];
+                if (Math.hypot(clickX - t.x, clickY - t.y) <= t.radius) {
+                    hits += t.type === 'bonus' ? 2 : 1;
+                    targets.splice(i,1);
+                    hit = true;
+                    break;
+                }
+            }
+            if (!hit) misses++;
+
+            recoilWeaponY = -10;
+            recoilCrosshairY = -6;
+            weaponDisplay.style.transform = `translateX(-50%) translateY(${recoilWeaponY}px)`;
+            crosshairDiv.style.transform = `translate(-50%, -50%) translateY(${recoilCrosshairY}px)`;
+            setTimeout(() => {
+                weaponDisplay.style.transform = 'translateX(-50%) translateY(0)';
+                crosshairDiv.style.transform = 'translate(-50%, -50%) translateY(0)';
+            }, 80);
+            muzzleFlash.style.opacity = '1';
+            setTimeout(() => muzzleFlash.style.opacity = '0', 45);
+            playShootSound(currentSkin);
+            updateStats();
+            if (targets.length < 4 && gameActive) spawnTarget();
+            if (document.pointerLockElement !== canvas) {
+                canvas.requestPointerLock();
+            }
+        }
+
+        document.addEventListener('mousemove', handleMouseMove);
+        container.addEventListener('click', (e) => {
+            if (e.target.tagName === 'BUTTON' || e.target.closest('button')) return;
+            shoot(e);
+        });
+
+        document.getElementById('restartBtn').addEventListener('click', () => { stopGame(); startGame(); });
+        document.getElementById('backToMenuBtn').addEventListener('click', () => {
+            stopGame();
+            gameScreen.style.display = 'none';
+            menuScreen.style.display = 'flex';
+        });
+
+        document.querySelectorAll('.skin-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                document.querySelectorAll('.skin-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentSkin = btn.dataset.skin;
+                updateWeaponVisuals();
+            });
+        });
+
+        document.getElementById('playBtn').addEventListener('click', () => {
+            menuScreen.style.display = 'none';
+            gameScreen.style.display = 'block';
+            virtualMouseX = canvas.width/2;
+            virtualMouseY = canvas.height/2;
+            crosshairDiv.style.left = virtualMouseX + 'px';
+            crosshairDiv.style.top = virtualMouseY + 'px';
+            startGame();
+        });
+
+        // Настройки
+        const durationSlider = document.getElementById('durationSlider');
+        const durationValue = document.getElementById('durationValue');
+        const sensitivitySlider = document.getElementById('sensitivitySlider');
+        const sensitivityValue = document.getElementById('sensitivityValue');
+        durationSlider.addEventListener('input', () => durationValue.textContent = durationSlider.value);
+        sensitivitySlider.addEventListener('input', () => sensitivityValue.textContent = sensitivitySlider.value);
+
+        document.getElementById('settingsBtn').addEventListener('click', () => settingsModal.style.display = 'flex');
+        document.getElementById('closeSettingsBtn').addEventListener('click', () => settingsModal.style.display = 'none');
+        document.getElementById('saveSettingsBtn').addEventListener('click', () => {
+            gameDuration = parseInt(durationSlider.value);
+            targetSizeMultiplier = parseFloat(document.getElementById('targetSizeSelect').value);
+            movingTargets = document.getElementById('movingTargetsSelect').value === 'true';
+            sensitivity = parseFloat(sensitivitySlider.value);
+            backgroundStyle = document.getElementById('backgroundSelect').value;
+            settingsModal.style.display = 'none';
+            if (gameActive) { stopGame(); startGame(); }
+        });
+
+        document.getElementById('crosshairBtn').addEventListener('click', () => crosshairModal.style.display = 'flex');
+        document.getElementById('closeCrosshairBtn').addEventListener('click', () => crosshairModal.style.display = 'none');
+        document.getElementById('saveCrosshairBtn').addEventListener('click', () => {
+            crosshairType = document.getElementById('crosshairTypeSelect').value;
+            crosshairColor = document.getElementById('crosshairColorInput').value;
+            updateCrosshair();
+            crosshairModal.style.display = 'none';
+        });
+
+        window.addEventListener('click', (e) => {
+            if (e.target === settingsModal) settingsModal.style.display = 'none';
+            if (e.target === crosshairModal) crosshairModal.style.display = 'none';
+        });
+
+        updateCrosshair();
+        updateSkinPanelVisibility();
+    })();
+</script>
+</body>
+</html>
